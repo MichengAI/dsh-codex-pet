@@ -13,23 +13,35 @@ export function versionPublishedBy(versionTime, cutoff) {
   return Date.parse(versionTime) <= Date.parse(cutoff);
 }
 
-async function fetchJson(url, label) {
-  let lastError;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+class HttpStatusError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function isRetryableFetchError(error) {
+  if (error instanceof HttpStatusError) {
+    return error.status === 429 || error.status >= 500;
+  }
+  if (error instanceof SyntaxError) return false;
+  return true;
+}
+
+export async function fetchJson(url, label, options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const sleep = options.sleep ?? (ms => new Promise(done => setTimeout(done, ms)));
+  const attempts = options.attempts ?? 4;
+  for (let attempt = 1; ; attempt++) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-      if (!response.ok) throw new Error(`${label}：${response.status}`);
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout(30000) });
+      if (!response.ok) throw new HttpStatusError(`${label}：${response.status}`, response.status);
       return await response.json();
     } catch (error) {
-      lastError = error;
-      if (attempt < 4 && !/：404$/.test(String(error?.message ?? ''))) {
-        await new Promise(done => setTimeout(done, attempt * 300));
-        continue;
-      }
-      throw error;
+      if (attempt >= attempts || !isRetryableFetchError(error)) throw error;
+      await sleep(attempt * 300);
     }
   }
-  throw lastError;
 }
 
 export async function testHost(repo, pkg, npmCli) {

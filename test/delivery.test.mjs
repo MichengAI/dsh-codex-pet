@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import semver from 'semver';
 import { retryStartup, finishReport } from '../scripts/e2e-runtime.mjs';
 import { verifyCi } from '../scripts/verify-release-ci.mjs';
-import { isolatedHostInstallArgs, versionPublishedBy } from '../scripts/test-host.mjs';
+import { fetchJson, isolatedHostInstallArgs, versionPublishedBy } from '../scripts/test-host.mjs';
 
 test('支持版本矩阵收缩至 0.2.2-rc.1 起代际范围，开发基线固定最新 0.2.3-alpha.3', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -88,4 +88,54 @@ test('发布只接受相同 SHA 的 main push 完整双语成功记录', async (
   jobs.push({ name: `e2e (${testedHosts.at(-1)}, en-US)`, status: 'completed', conclusion: 'skipped' });
   await assert.rejects(verifyCi(api, 'owner/repo', 'abc'), /en-US/);
   await assert.rejects(verifyCi(async () => { throw new Error('API 错误'); }, 'owner/repo', 'abc'), /API 错误/);
+});
+
+test('fetchJson 仅对瞬时网络与可重试状态码重试，客户端错误立即失败', async () => {
+  let calls = 0;
+  const delays = [];
+  const data = await fetchJson('https://registry.npmjs.org/@deepseek-ai/dsh', '读取失败', {
+    fetchImpl: async () => {
+      calls++;
+      if (calls === 1) throw Object.assign(new Error('fetch failed'), { code: 'UND_ERR_SOCKET' });
+      if (calls === 2) return new Response('bad gateway', { status: 502 });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+    sleep: async ms => { delays.push(ms); },
+  });
+  assert.deepEqual(data, { ok: true });
+  assert.equal(calls, 3);
+  assert.deepEqual(delays, [300, 600]);
+
+  for (const status of [401, 403, 404]) {
+    let errCalls = 0;
+    await assert.rejects(
+      fetchJson('https://registry.npmjs.org/pkg', '读取失败', {
+        fetchImpl: async () => { errCalls++; return new Response('denied', { status }); },
+        sleep: async () => { throw new Error('不应等待重试'); },
+      }),
+      new RegExp(`读取失败：${status}$`),
+    );
+    assert.equal(errCalls, 1);
+  }
+
+  let parseCalls = 0;
+  await assert.rejects(
+    fetchJson('https://registry.npmjs.org/pkg', '读取失败', {
+      fetchImpl: async () => { parseCalls++; return new Response('not-json', { status: 200 }); },
+      sleep: async () => { throw new Error('JSON 解析失败不应重试'); },
+    }),
+    SyntaxError,
+  );
+  assert.equal(parseCalls, 1);
+
+  let exhaustCalls = 0;
+  await assert.rejects(
+    fetchJson('https://registry.npmjs.org/pkg', '读取失败', {
+      fetchImpl: async () => { exhaustCalls++; return new Response('unavailable', { status: 503 }); },
+      sleep: async () => {},
+      attempts: 3,
+    }),
+    /读取失败：503$/,
+  );
+  assert.equal(exhaustCalls, 3);
 });
