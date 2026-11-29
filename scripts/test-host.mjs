@@ -13,6 +13,25 @@ export function versionPublishedBy(versionTime, cutoff) {
   return Date.parse(versionTime) <= Date.parse(cutoff);
 }
 
+async function fetchJson(url, label) {
+  let lastError;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (!response.ok) throw new Error(`${label}：${response.status}`);
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt < 4 && !/：404$/.test(String(error?.message ?? ''))) {
+        await new Promise(done => setTimeout(done, attempt * 300));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw lastError;
+}
+
 export async function testHost(repo, pkg, npmCli) {
   const version = process.env.DSH_PET_E2E_VERSION || pkg.devDependencies['@deepseek-ai/dsh'];
   const range = pkg.engines?.dsh || pkg.peerDependencies?.['@deepseek-ai/dsh-host-webserver'];
@@ -30,9 +49,7 @@ export async function testHost(repo, pkg, npmCli) {
     const batch = pending.splice(0, 12).filter(name => !overrides[name]);
     for (const name of batch) overrides[name] = version;
     await Promise.all(batch.map(async name => {
-      const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`, { signal: AbortSignal.timeout(30000) });
-      if (!response.ok) throw new Error(`读取 ${name}@${version} 失败：${response.status}`);
-      const manifest = await response.json();
+      const manifest = await fetchJson(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`, `读取 ${name}@${version} 失败`);
       if (manifest.os && Array.isArray(manifest.os)) {
         const allowed = manifest.os.some(os => os.startsWith('!') ? os.slice(1) !== process.platform : os === process.platform);
         if (!allowed) platformExcluded.add(name);
@@ -45,9 +62,8 @@ export async function testHost(repo, pkg, npmCli) {
       }
     }));
   }
-  const index = await fetch('https://registry.npmjs.org/@deepseek-ai/dsh', { signal: AbortSignal.timeout(30000) });
-  if (!index.ok) throw new Error(`读取宿主发布时间失败：${index.status}`);
-  const publishedTime = (await index.json()).time?.[version];
+  const index = await fetchJson('https://registry.npmjs.org/@deepseek-ai/dsh', '读取宿主发布时间失败');
+  const publishedTime = index.time?.[version];
   if (!publishedTime) throw new Error(`缺少 ${version} 的发布时间`);
   // 官方 monorepo 发布时子包间可能存在数十秒传播延迟，增加 5 分钟缓冲避免 --before 误伤同一发布批次的官方包
   const publishedAt = new Date(Date.parse(publishedTime) + 300_000).toISOString();

@@ -127,6 +127,31 @@ test('子代理不产生通知、不绑定或操作；后补来源标记时清�
   finally { engine.dispose(); }
 });
 
+test('旁路会话（origin: side）不产生通知、不绑定或操作；后补来源标记时清理已有订阅', async () => {
+  const x = setup();
+  try {
+    const old = x.state.items.find(item => item.id === 'b')!;
+    const side = { ...x.list.value.byId.b, origin: 'side' };
+    x.list.set({ ...x.list.value, byId: { ...x.list.value.byId, b: side } });
+    assert.deepEqual(x.state.items.map(item => item.id), ['a']);
+    assert.equal(x.bindings.b.session.listeners.size, 0);
+    assert.equal(x.bindings.b.eventSource.listeners.size, 0);
+    for (const type of ['open', 'stop'] as const) {
+      await assert.rejects(x.engine.command({ type, id: old.id, token: old.token }), /更新/);
+    }
+    x.pending.set(new Map([['b', { kind: 'approval', key: 'side-request', sessionId: 'b' }]]));
+    await x.engine.command({ type: 'restore' });
+    assert.deepEqual(x.state.items.map(item => item.id), ['a']);
+    assert.equal(x.state.hidden, 0);
+  } finally { x.engine.dispose(); }
+
+  const side = { id: 'side-1', running: true, origin: 'side' };
+  const list = new State<SessionList>({ ids: ['side-1'], byId: { 'side-1': side } });
+  const engine = createNotifications({ list, binding() { throw new Error('不应绑定旁路会话'); }, open() { throw new Error('不应打开旁路会话'); } }, new State(new Map()), () => {});
+  try { assert.equal(engine.getSnapshot().items.length, 0); assert.equal(engine.getSnapshot().activity.pose, 'idle'); }
+  finally { engine.dispose(); }
+});
+
 test('没有事件源时列表从运行落到停止视为完成', () => {
   const list = new State<SessionList>({ ids: ['a'], byId: { a: { id: 'a', title: '甲', running: true } } });
   let state!: NotificationState;

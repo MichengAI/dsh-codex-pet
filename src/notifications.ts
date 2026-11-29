@@ -69,8 +69,8 @@ export function createNotifications(sessions: Sessions, pending: Store<ReadonlyM
       const list = sessions.list.getSnapshot(), requests = pending.getSnapshot(), statuses = sessions.status?.getSnapshot();
       const current = selectedSessionId(list);
       const stamp = now();
-      // 子代理由宿主路由管理，不能作为独立通知绑定或操作。
-      const ids = new Set(list.ids.filter(id => list.byId[id] && list.byId[id].origin !== 'subagent'));
+      // 子代理与旁路会话等非主会话由宿主路由管理，不能作为独立通知绑定或操作。
+      const ids = new Set(list.ids.filter(id => list.byId[id] && !list.byId[id].origin));
       for (const id of records.keys()) if (!ids.has(id)) { records.delete(id); dismissed.delete(id); hotUntil.delete(id); }
       for (const [id, bound] of bindings) if (!ids.has(id)) { bound.off(); bindings.delete(id); records.delete(id); dismissed.delete(id); hotUntil.delete(id); }
       const items: Notice[] = []; let hidden = 0;
