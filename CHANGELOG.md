@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.3] - 2026-11-29
+
+- Adapted to DeepSeek Harness `0.2.3-alpha.3` and updated runtime dependencies while preserving full backward compatibility with `0.2.2-rc.1` and newer hosts.
+- Excluded background side conversations from pet notifications and activity reminders so only primary user sessions trigger status updates.
+
 ## [1.1.2] - 2026-11-24
 
 - Fully adapted to DeepSeek Harness `0.2.3-alpha.2` and the latest runtime environment, while maintaining full backward compatibility with `0.2.2-rc.1` through `0.2.2-rc.5`.
