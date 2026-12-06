@@ -8,12 +8,12 @@ import { retryStartup, finishReport } from '../scripts/e2e-runtime.mjs';
 import { verifyCi } from '../scripts/verify-release-ci.mjs';
 import { fetchJson, isolatedHostInstallArgs, versionPublishedBy } from '../scripts/test-host.mjs';
 
-test('支持版本矩阵收缩至 0.2.2-rc.1 起代际范围，开发基线固定最新 0.2.3-alpha.3', () => {
+test('支持版本矩阵收缩至 0.2.2-rc.1 起代际范围，开发基线固定最新 0.2.3-alpha.4', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.engines?.dsh, '>=0.2.2-rc.1 <0.3.0-0');
   const dshPeer = pkg.peerDependencies['@deepseek-ai/dsh-host-webserver'];
   assert.equal(dshPeer, '>=0.2.2-rc.1 <0.3.0-0');
-  for (const v of ['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.9']) {
+  for (const v of ['0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.9']) {
     assert.ok(semver.satisfies(v, dshPeer, { includePrerelease: true }), `放行 0.2.2+ 版本 ${v}`);
   }
   for (const v of ['0.1.7-rc.2', '0.2.0-alpha.1', '0.2.0-rc.1', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-alpha.1', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0', '1.0.0']) {
@@ -23,10 +23,10 @@ test('支持版本矩阵收缩至 0.2.2-rc.1 起代际范围，开发基线固�
   assert.equal(pkg.peerDependenciesMeta?.['@deepseek-ai/cordis']?.optional, true);
   assert.equal(pkg.peerDependenciesMeta?.['@deepseek-ai/dsh-client-ui-primitives']?.optional, true);
   assert.equal(pkg.peerDependenciesMeta?.['@deepseek-ai/dsh-host-webserver']?.optional, true);
-  assert.equal(pkg.devDependencies['@deepseek-ai/dsh'], '0.2.3-alpha.3');
-  assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], '4.2.0-alpha.2');
+  assert.equal(pkg.devDependencies['@deepseek-ai/dsh'], '0.2.3-alpha.4');
+  assert.equal(pkg.devDependencies['@deepseek-ai/cordis'], '4.2.0-alpha.3');
   for (const [name, version] of Object.entries(pkg.devDependencies)) {
-    if (name.startsWith('@deepseek-ai/dsh')) assert.equal(version, '0.2.3-alpha.3', name);
+    if (name.startsWith('@deepseek-ai/dsh')) assert.equal(version, '0.2.3-alpha.4', name);
   }
 });
 
@@ -75,7 +75,7 @@ test('启动竞争可恢复，清理错误不会覆盖原始失败与语言', as
 
 test('发布只接受相同 SHA 的 main push 完整双语成功记录', async () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const testedHosts = ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.5', '0.2.3-alpha.3'];
+  const testedHosts = ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.5', '0.2.3-alpha.4'];
   const run = { id: 7, head_sha: 'abc', head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success', run_attempt: 2 };
   const jobs = ['test', ...testedHosts.flatMap(version => ['zh-CN', 'en-US'].map(locale => `e2e (${version}, ${locale})`))].map(name => ({ name, status: 'completed', conclusion: 'success' }));
   const api = async path => path.includes('/jobs') ? [{ jobs }] : [{ workflow_runs: [run] }];
