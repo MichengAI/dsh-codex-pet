@@ -44,6 +44,36 @@ export async function fetchJson(url, label, options = {}) {
   }
 }
 
+export async function assertHostClosureComplete(dshJson) {
+  // .npmrc 使用 legacy-peer-deps=true 时本地 node_modules 缺少宿主 peer，遍历可达的 @deepseek-ai/* 依赖与非可选 peer 闭包确认完整
+  const visited = new Set();
+  const queue = [resolve(dshJson)];
+  while (queue.length) {
+    const pkgJson = queue.shift();
+    if (visited.has(pkgJson)) continue;
+    visited.add(pkgJson);
+    const pkg = JSON.parse(await readFile(pkgJson, 'utf8'));
+    const pkgRequire = createRequire(pkgJson);
+    for (const [dep, prefix] of [
+      ...Object.keys(pkg.dependencies || {}).map(name => [name, true]),
+      ...Object.keys(pkg.peerDependencies || {}).map(name => [name, !pkg.peerDependenciesMeta?.[name]?.optional]),
+    ]) {
+      if (prefix && dep.startsWith('@deepseek-ai/')) {
+        queue.push(pkgRequire.resolve(`${dep}/package.json`));
+      }
+    }
+  }
+}
+
+export async function isHostClosureComplete(dshJson) {
+  try {
+    await assertHostClosureComplete(dshJson);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function testHost(repo, pkg, npmCli) {
   const version = process.env.DSH_PET_E2E_VERSION || pkg.devDependencies['@deepseek-ai/dsh'];
   const range = pkg.engines?.dsh || pkg.peerDependencies?.['@deepseek-ai/dsh-host-webserver'];
@@ -52,22 +82,15 @@ export async function testHost(repo, pkg, npmCli) {
     let dshJson;
     try {
       dshJson = createRequire(join(repo, 'package.json')).resolve('@deepseek-ai/dsh/package.json');
-      // .npmrc 使用 legacy-peer-deps=true 时本地 node_modules 缺少宿主 peer（如 dsh-error、dsh-scope），仅在闭包完整时复用
-      const dshRequire = createRequire(dshJson);
-      const dshPkg = JSON.parse(await readFile(dshJson, 'utf8'));
-      for (const dep of Object.keys(dshPkg.dependencies || {})) {
-        const depJson = dshRequire.resolve(`${dep}/package.json`);
-        const depPkg = JSON.parse(await readFile(depJson, 'utf8'));
-        const depRequire = createRequire(depJson);
-        for (const peer of Object.keys(depPkg.peerDependencies || {})) {
-          if (peer.startsWith('@deepseek-ai/') && !depPkg.peerDependenciesMeta?.[peer]?.optional) {
-            depRequire.resolve(`${peer}/package.json`);
-          }
-        }
-      }
-      return dshJson;
     } catch (error) {
-      if (dshJson) {
+      const detail = error instanceof Error ? (error.code ?? error.message) : String(error);
+      console.warn(`未找到本地宿主 ${version}，改用隔离安装：${detail}`);
+    }
+    if (dshJson) {
+      try {
+        await assertHostClosureComplete(dshJson);
+        return dshJson;
+      } catch (error) {
         const detail = error instanceof Error ? (error.code ?? error.message) : String(error);
         console.warn(`本地宿主 ${version} 依赖闭包不完整，改用隔离安装：${detail}`);
       }

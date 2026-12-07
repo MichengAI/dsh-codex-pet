@@ -3,10 +3,13 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import semver from 'semver';
 import { retryStartup, finishReport } from '../scripts/e2e-runtime.mjs';
 import { verifyCi } from '../scripts/verify-release-ci.mjs';
-import { fetchJson, isolatedHostInstallArgs, versionPublishedBy } from '../scripts/test-host.mjs';
+import { assertHostClosureComplete, fetchJson, isHostClosureComplete, isolatedHostInstallArgs, testHost, versionPublishedBy } from '../scripts/test-host.mjs';
 
 test('支持版本矩阵收缩至 0.2.2-rc.1 起代际范围，开发基线固定最新 0.2.3-alpha.4', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -138,4 +141,68 @@ test('fetchJson 仅对瞬时网络与可重试状态码重试，客户端错误�
     /读取失败：503$/,
   );
   assert.equal(exhaustCalls, 3);
+});
+
+async function writeFakePackage(root, name, manifest) {
+  const pkgDir = join(root, 'node_modules', ...name.split('/'));
+  await mkdir(pkgDir, { recursive: true });
+  const pkgJson = join(pkgDir, 'package.json');
+  await writeFile(pkgJson, JSON.stringify({ name, version: '0.2.3-alpha.4', ...manifest }, null, 2));
+  return pkgJson;
+}
+
+test('宿主闭包守卫检查可达依赖与深层非可选 peer，完整时本地复用否则回退', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-pet-closure-'));
+  const prevVersion = process.env.DSH_PET_E2E_VERSION;
+  delete process.env.DSH_PET_E2E_VERSION;
+  const setupFixture = async (name, { withPeer = true, withDepA = true } = {}) => {
+    const dir = join(root, name);
+    const repoPkg = {
+      name: `fake-${name}`,
+      version: '0.0.0',
+      engines: { dsh: '>=0.2.2-rc.1 <0.3.0-0' },
+      devDependencies: { '@deepseek-ai/dsh': '0.2.3-alpha.4' },
+    };
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'package.json'), JSON.stringify(repoPkg, null, 2));
+    const dshJson = await writeFakePackage(dir, '@deepseek-ai/dsh', {
+      dependencies: { '@deepseek-ai/dsh-a': '0.2.3-alpha.4', commander: '^15.0.0' },
+    });
+    // 第三方包即使不导出 ./package.json 也不得误判宿主闭包缺失
+    await writeFakePackage(dir, 'commander', { exports: { '.': './index.js' } });
+    if (withDepA) {
+      await writeFakePackage(dir, '@deepseek-ai/dsh-a', {
+        dependencies: { '@deepseek-ai/dsh-b': '0.2.3-alpha.4' },
+      });
+      await writeFakePackage(dir, '@deepseek-ai/dsh-b', {
+        dependencies: { '@deepseek-ai/dsh-a': '0.2.3-alpha.4' },
+        peerDependencies: {
+          '@deepseek-ai/dsh-peer': '0.2.3-alpha.4',
+          '@deepseek-ai/dsh-optional': '0.2.3-alpha.4',
+        },
+        peerDependenciesMeta: { '@deepseek-ai/dsh-optional': { optional: true } },
+      });
+    }
+    if (withPeer) await writeFakePackage(dir, '@deepseek-ai/dsh-peer', {});
+    return { dir, repoPkg, dshJson };
+  };
+  try {
+    const complete = await setupFixture('complete');
+    assert.equal(await isHostClosureComplete(complete.dshJson), true);
+    assert.equal(await testHost(complete.dir, complete.repoPkg, 'npm'), complete.dshJson);
+
+    // 1. 深层非可选 @deepseek-ai/* peer 缺失时判定不完整
+    const missingPeer = await setupFixture('missing-peer', { withPeer: false });
+    assert.equal(await isHostClosureComplete(missingPeer.dshJson), false);
+    await assert.rejects(() => assertHostClosureComplete(missingPeer.dshJson), { code: 'MODULE_NOT_FOUND' });
+
+    // 2. 直接依赖 @deepseek-ai/* 缺失时同样判定不完整
+    const missingDep = await setupFixture('missing-dep', { withDepA: false });
+    assert.equal(await isHostClosureComplete(missingDep.dshJson), false);
+    await assert.rejects(() => assertHostClosureComplete(missingDep.dshJson), { code: 'MODULE_NOT_FOUND' });
+  } finally {
+    if (prevVersion === undefined) delete process.env.DSH_PET_E2E_VERSION;
+    else process.env.DSH_PET_E2E_VERSION = prevVersion;
+    await rm(root, { recursive: true, force: true });
+  }
 });
