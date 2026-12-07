@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.4] - 2026-12-07
+
+- Verified compatibility with DeepSeek Harness `0.2.3-alpha.4` and updated runtime dependencies while preserving full backward compatibility with `0.2.2-rc.1` and newer hosts.
+
 ## [1.1.3] - 2026-11-29
 
 - Adapted to DeepSeek Harness `0.2.3-alpha.3` and updated runtime dependencies while preserving full backward compatibility with `0.2.2-rc.1` and newer hosts.
