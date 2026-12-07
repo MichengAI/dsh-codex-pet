@@ -168,7 +168,7 @@ test('宿主闭包守卫检查可达依赖与深层非可选 peer，完整时本
     const dshJson = await writeFakePackage(dir, '@deepseek-ai/dsh', {
       dependencies: { '@deepseek-ai/dsh-a': '0.2.3-alpha.4', commander: '^15.0.0' },
     });
-    // 第三方包即使不导出 ./package.json 也不得误判宿主闭包缺失
+    // 非官方包不参与闭包检查，即使未导出 ./package.json 也不得误判
     await writeFakePackage(dir, 'commander', { exports: { '.': './index.js' } });
     if (withDepA) {
       await writeFakePackage(dir, '@deepseek-ai/dsh-a', {
@@ -200,6 +200,30 @@ test('宿主闭包守卫检查可达依赖与深层非可选 peer，完整时本
     const missingDep = await setupFixture('missing-dep', { withDepA: false });
     assert.equal(await isHostClosureComplete(missingDep.dshJson), false);
     await assert.rejects(() => assertHostClosureComplete(missingDep.dshJson), { code: 'MODULE_NOT_FOUND' });
+
+    // 3. 本地宿主缺失或闭包不完整时，testHost 打印告警并回退到隔离安装路径
+    const prevRoot = process.env.DSH_PET_E2E_ROOT;
+    const prevWarn = console.warn;
+    const prevFetch = globalThis.fetch;
+    const warnings = [];
+    delete process.env.DSH_PET_E2E_ROOT;
+    console.warn = (...args) => { warnings.push(args.join(' ')); };
+    globalThis.fetch = async () => { throw new Error('sentinel-stop-network'); };
+    try {
+      await assert.rejects(() => testHost(missingPeer.dir, missingPeer.repoPkg, 'npm'), /sentinel-stop-network/);
+      assert.match(warnings.at(-1) ?? '', /^本地宿主 0\.2\.3-alpha\.4 依赖闭包不完整，改用隔离安装：MODULE_NOT_FOUND$/);
+
+      const noHostDir = join(root, 'no-host');
+      await mkdir(noHostDir, { recursive: true });
+      await writeFile(join(noHostDir, 'package.json'), JSON.stringify(missingPeer.repoPkg, null, 2));
+      await assert.rejects(() => testHost(noHostDir, missingPeer.repoPkg, 'npm'), /sentinel-stop-network/);
+      assert.match(warnings.at(-1) ?? '', /^未找到本地宿主 0\.2\.3-alpha\.4，改用隔离安装：MODULE_NOT_FOUND$/);
+    } finally {
+      console.warn = prevWarn;
+      globalThis.fetch = prevFetch;
+      if (prevRoot === undefined) delete process.env.DSH_PET_E2E_ROOT;
+      else process.env.DSH_PET_E2E_ROOT = prevRoot;
+    }
   } finally {
     if (prevVersion === undefined) delete process.env.DSH_PET_E2E_VERSION;
     else process.env.DSH_PET_E2E_VERSION = prevVersion;
