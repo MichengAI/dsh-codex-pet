@@ -152,6 +152,54 @@ test('旁路会话（origin: side）不产生通知、不绑定或操作；后�
   finally { engine.dispose(); }
 });
 
+test('回退子会话（origin: rewind）正常产生通知、绑定并支持打开与审批；未知来源仍被过滤', async () => {
+  const list = new State<SessionList>({
+    ids: ['rewound', 'hidden-other'],
+    byId: {
+      rewound: { id: 'rewound', title: '回退会话', running: true, origin: 'rewind', updatedAt: 3000 },
+      'hidden-other': { id: 'hidden-other', title: '未知来源', running: true, origin: 'background-task', updatedAt: 4000 },
+    },
+  });
+  const pending = new State<ReadonlyMap<string, Pending>>(new Map());
+  const session = new State<SessionSnapshot>({ running: true, lastAgentError: null });
+  const eventSource = new State<EventWindow>({ revision: 0, change: { kind: 'replace', entries: [] } });
+  const boundIds: string[] = [];
+  const openedIds: string[] = [];
+  const decisions: unknown[] = [];
+  let state!: NotificationState;
+  const engine = createNotifications(
+    {
+      list,
+      binding(id) {
+        boundIds.push(id);
+        if (id !== 'rewound') throw new Error(`不应绑定非主会话：${id}`);
+        return { session, eventSource };
+      },
+      open(id) { openedIds.push(id); },
+    },
+    pending,
+    value => { state = value; },
+  );
+  try {
+    assert.deepEqual(state.items.map(item => item.id), ['rewound']);
+    assert.equal(state.items[0].pose, 'running');
+    assert.deepEqual(boundIds, ['rewound']);
+    await engine.command({ type: 'open', id: 'rewound', token: state.items[0].token });
+    assert.deepEqual(openedIds, ['rewound']);
+
+    pending.set(new Map([['rewound', { kind: 'approval', key: 'rewind-req', sessionId: 'rewound', answer: async v => { decisions.push(v); } }]]));
+    assert.equal(state.items[0].pose, 'waiting');
+    await engine.command({ type: 'approve', id: 'rewound', token: state.items[0].token, requestKey: 'rewind-req' });
+    assert.deepEqual(decisions, ['allowed-once']);
+
+    pending.set(new Map());
+    eventSource.set({ revision: 1, change: { kind: 'append', entries: [{ type: 'event', event: { type: 'turn/end', data: { reason: { kind: 'completed' } } } }] } });
+    list.set({ ...list.value, byId: { ...list.value.byId, rewound: { ...list.value.byId.rewound!, running: false } } });
+    session.set({ running: false, lastAgentError: null });
+    assert.equal(state.items[0].pose, 'review');
+  } finally { engine.dispose(); }
+});
+
 test('没有事件源时列表从运行落到停止视为完成', () => {
   const list = new State<SessionList>({ ids: ['a'], byId: { a: { id: 'a', title: '甲', running: true } } });
   let state!: NotificationState;

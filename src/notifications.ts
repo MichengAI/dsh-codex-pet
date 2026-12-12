@@ -30,6 +30,8 @@ export type NoticeCommand = { type: 'open'; id: string; token: string } | { type
 type RecordState = { fresh?: boolean; round: number; running: boolean; completion: boolean; error: string | null; revision: number; updatedAt: number; lastPose: string; requestKey?: string; awaitingStart?: boolean; finished?: string; snapshotError?: string | null; suppressStopCompletion?: boolean };
 const priority: Record<string, number> = { waiting: 0, failed: 1, review: 2, running: 3 };
 const lifetime: Record<string, number> = { failed: 3600000, waiting: 86400000, review: 604800000 };
+/** 仅普通会话与回退子会话（rewind）作为主会话通知；子代理、旁路会话等其余来源由宿主路由管理。 */
+const isTrackableOrigin = (origin?: string): boolean => !origin || origin === 'rewind';
 export function validateAnswers(questions: readonly Question[], value: Answers | undefined): Answers {
   if (!value || !Array.isArray(value.answers) || value.answers.length !== questions.length) throw new Error('请回答所有问题');
   const ids = new Set<string>();
@@ -69,8 +71,11 @@ export function createNotifications(sessions: Sessions, pending: Store<ReadonlyM
       const list = sessions.list.getSnapshot(), requests = pending.getSnapshot(), statuses = sessions.status?.getSnapshot();
       const current = selectedSessionId(list);
       const stamp = now();
-      // 子代理与旁路会话等非主会话由宿主路由管理，不能作为独立通知绑定或操作。
-      const ids = new Set(list.ids.filter(id => list.byId[id] && !list.byId[id].origin));
+      // 仅普通会话与回退子会话（rewind）作为主会话通知；子代理、旁路会话等其余来源由宿主路由管理。
+      const ids = new Set(list.ids.filter(id => {
+        const row = list.byId[id];
+        return !!row && isTrackableOrigin(row.origin);
+      }));
       for (const id of records.keys()) if (!ids.has(id)) { records.delete(id); dismissed.delete(id); hotUntil.delete(id); }
       for (const [id, bound] of bindings) if (!ids.has(id)) { bound.off(); bindings.delete(id); records.delete(id); dismissed.delete(id); hotUntil.delete(id); }
       const items: Notice[] = []; let hidden = 0;
