@@ -76,7 +76,7 @@ Pour un poste de travail complet, téléchargez [DSH Codex Desktop](https://gith
 
 ## Installation
 
-Versions compatibles de DeepSeek Harness : **`>=0.2.2-rc.1 <0.4.0-0`** (incluant `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1` et versions compatibles ultérieures ; les hôtes 0.3.x exigent Node.js 24.22.3+). Vérifiez que la commande `dsh` est disponible.
+Versions compatibles de DeepSeek Harness : **`>=0.2.2-rc.1 <0.4.0-0`** (incluant `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1` et versions compatibles ultérieures ; les hôtes 0.3.x exigent un Node plus récent (0.3.0-alpha.1 mesuré : `^24.22.3 || >=26.13.1`) ; suivez l'invite d'installation de l'hôte). Vérifiez que la commande `dsh` est disponible.
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

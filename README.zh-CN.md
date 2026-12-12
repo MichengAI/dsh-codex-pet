@@ -76,7 +76,7 @@
 
 ## 安装
 
-支持的 DeepSeek Harness 版本：**`>=0.2.2-rc.1 <0.4.0-0`**（涵盖 `0.2.2-rc.1`～`0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-alpha.1` 及后续兼容版本；0.3.x 宿主自身要求 Node.js 24.22.3+）。`0.2.2-rc.1` 之前的宿主会被版本门拒绝，插件不会运行。仍在使用旧宿主时，请安装 `@michengai/dsh-codex-pet@1.0.19`，不要装 `@latest`。版本门只拒绝加载，不删除 `DSH_HOME/codex-pet` 里的宠物选择、位置和自定义宠物。需要可用的 `dsh` 命令。以下示例使用 `web` profile，请按实际环境替换。
+支持的 DeepSeek Harness 版本：**`>=0.2.2-rc.1 <0.4.0-0`**（涵盖 `0.2.2-rc.1`～`0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-alpha.1` 及后续兼容版本；0.3.x 宿主自身要求更高的 Node（0.3.0-alpha.1 实测 `^24.22.3 || >=26.13.1`），以宿主安装提示为准）。`0.2.2-rc.1` 之前的宿主会被版本门拒绝，插件不会运行。仍在使用旧宿主时，请安装 `@michengai/dsh-codex-pet@1.0.19`，不要装 `@latest`。版本门只拒绝加载，不删除 `DSH_HOME/codex-pet` 里的宠物选择、位置和自定义宠物。需要可用的 `dsh` 命令。以下示例使用 `web` profile，请按实际环境替换。
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

@@ -76,7 +76,7 @@ For a desktop workbench, download [DSH Codex Desktop](https://github.com/Micheng
 
 ## Installation
 
-Supported DeepSeek Harness versions: **`>=0.2.2-rc.1 <0.4.0-0`** (covering `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1`, and subsequent compatible releases; 0.3.x hosts themselves require Node.js 24.22.3+). Hosts before `0.2.2-rc.1` are rejected by the version gate, and the plugin will not run. If you still use an earlier host, install `@michengai/dsh-codex-pet@1.0.19` instead of `@latest`. The version gate only refuses to load the plugin. It does not delete pet selection, position, or custom pets under `DSH_HOME/codex-pet`. Make sure the `dsh` command is available. The example uses the `web` profile; replace it with your target profile.
+Supported DeepSeek Harness versions: **`>=0.2.2-rc.1 <0.4.0-0`** (covering `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1`, and subsequent compatible releases; 0.3.x hosts need a newer Node (0.3.0-alpha.1 measured `^24.22.3 || >=26.13.1`); follow the host's install prompt). Hosts before `0.2.2-rc.1` are rejected by the version gate, and the plugin will not run. If you still use an earlier host, install `@michengai/dsh-codex-pet@1.0.19` instead of `@latest`. The version gate only refuses to load the plugin. It does not delete pet selection, position, or custom pets under `DSH_HOME/codex-pet`. Make sure the `dsh` command is available. The example uses the `web` profile; replace it with your target profile.
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

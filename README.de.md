@@ -76,7 +76,7 @@ Für einen vollwertigen Desktop-Arbeitsplatz empfehlen wir [DSH Codex Desktop](h
 
 ## Installation
 
-Unterstützte DeepSeek Harness Versionen: **`>=0.2.2-rc.1 <0.4.0-0`** (einschließlich `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1` und spätere kompatible Versionen; 0.3.x-Hosts setzen Node.js 24.22.3+ voraus). Stelle sicher, dass der Befehl `dsh` verfügbar ist:
+Unterstützte DeepSeek Harness Versionen: **`>=0.2.2-rc.1 <0.4.0-0`** (einschließlich `0.2.2-rc.1`–`0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-alpha.1` und spätere kompatible Versionen; 0.3.x-Hosts benötigen ein neueres Node (0.3.0-alpha.1 gemessen: `^24.22.3 || >=26.13.1`); folge dem Installationshinweis des Hosts). Stelle sicher, dass der Befehl `dsh` verfügbar ist:
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
