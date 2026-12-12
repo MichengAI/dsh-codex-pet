@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.6] - 2026-12-13
+
+- Verification baseline moved to DeepSeek Harness `0.3.0-rc.1`; every host from `0.2.2-rc.1` upward keeps working exactly as before.
+- Compatibility is now verified on the milestone hosts `0.2.2-rc.1`, `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`; the intermediate alpha releases in between are no longer verified separately.
+
 ## [1.1.5] - 2026-12-12
 
 - Added support for DeepSeek Harness `0.3.0-alpha.1` hosts; the supported upper bound is now `<0.4.0-0`, while `0.2.2-rc.1` and newer hosts stay fully supported.
