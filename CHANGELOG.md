@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.5] - 2026-12-12
+
+- Added support for DeepSeek Harness `0.3.0-alpha.1` hosts; the supported upper bound is now `<0.4.0-0`, while `0.2.2-rc.1` and newer hosts stay fully supported.
+- Conversations reopened after retracting a message now show reminders and offer the usual actions again, instead of being silently skipped as background sessions.
+- The installation notes now state which Node.js versions `0.3.x` hosts themselves require.
+
 ## [1.1.4] - 2026-12-07
 
 - Verified compatibility with DeepSeek Harness `0.2.3-alpha.4` and updated runtime dependencies while preserving full backward compatibility with `0.2.2-rc.1` and newer hosts.
