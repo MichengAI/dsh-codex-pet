@@ -1,6 +1,6 @@
 /** 多会话通知与真实交互适配；不打开后台会话、不替用户作决定。 */
 import { IDLE, selectActivity, type Activity } from './model.ts';
-import { selectedSessionId, type Sessions, type Store } from './activity.ts';
+import { selectedSessionId, type SessionOrigin, type Sessions, type Store } from './activity.ts';
 export interface Question { id: string; question: string; detail?: string; options?: { label: string; description?: string }[]; multiSelect?: boolean }
 export interface Answers { answers: { id: string; selected: string[]; custom?: string }[] }
 export interface Pending {
@@ -31,7 +31,7 @@ type RecordState = { fresh?: boolean; round: number; running: boolean; completio
 const priority: Record<string, number> = { waiting: 0, failed: 1, review: 2, running: 3 };
 const lifetime: Record<string, number> = { failed: 3600000, waiting: 86400000, review: 604800000 };
 /** 仅普通会话与回退子会话（rewind）作为主会话通知；子代理、旁路会话等其余来源由宿主路由管理。 */
-const isTrackableOrigin = (origin?: string): boolean => !origin || origin === 'rewind';
+const isTrackableOrigin = (origin?: SessionOrigin): boolean => !origin || origin === 'rewind';
 export function validateAnswers(questions: readonly Question[], value: Answers | undefined): Answers {
   if (!value || !Array.isArray(value.answers) || value.answers.length !== questions.length) throw new Error('请回答所有问题');
   const ids = new Set<string>();

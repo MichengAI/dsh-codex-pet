@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNotifications, validateAnswers, type DismissedNotice, type Pending, type NotificationState } from '../src/notifications.ts';
-import type { Store, SessionList, SessionSnapshot, EventWindow } from '../src/activity.ts';
+import type { Store, SessionList, SessionSnapshot, EventWindow, SessionOrigin } from '../src/activity.ts';
 class State<T> implements Store<T> {
   listeners = new Set<() => void>(); constructor(public value: T) {}
   getSnapshot = () => this.value;
@@ -106,7 +106,7 @@ test('子代理不产生通知、不绑定或操作；后补来源标记时清�
   const x = setup();
   try {
     const old = x.state.items.find(item => item.id === 'b')!;
-    const child = { ...x.list.value.byId.b, origin: 'subagent' };
+    const child = { ...x.list.value.byId.b, origin: 'subagent' as const };
     x.list.set({ ...x.list.value, byId: { ...x.list.value.byId, b: child } });
     assert.deepEqual(x.state.items.map(item => item.id), ['a']);
     assert.equal(x.bindings.b.session.listeners.size, 0);
@@ -120,7 +120,7 @@ test('子代理不产生通知、不绑定或操作；后补来源标记时清�
     assert.equal(x.state.hidden, 0);
   } finally { x.engine.dispose(); }
 
-  const child = { id: 'child', running: true, origin: 'subagent' };
+  const child = { id: 'child', running: true, origin: 'subagent' as const };
   const list = new State<SessionList>({ ids: ['child'], byId: { child } });
   const engine = createNotifications({ list, binding() { throw new Error('不应绑定子代理'); }, open() { throw new Error('不应打开子代理'); } }, new State(new Map()), () => {});
   try { assert.equal(engine.getSnapshot().items.length, 0); assert.equal(engine.getSnapshot().activity.pose, 'idle'); }
@@ -131,7 +131,7 @@ test('旁路会话（origin: side）不产生通知、不绑定或操作；后�
   const x = setup();
   try {
     const old = x.state.items.find(item => item.id === 'b')!;
-    const side = { ...x.list.value.byId.b, origin: 'side' };
+    const side = { ...x.list.value.byId.b, origin: 'side' as const };
     x.list.set({ ...x.list.value, byId: { ...x.list.value.byId, b: side } });
     assert.deepEqual(x.state.items.map(item => item.id), ['a']);
     assert.equal(x.bindings.b.session.listeners.size, 0);
@@ -145,7 +145,7 @@ test('旁路会话（origin: side）不产生通知、不绑定或操作；后�
     assert.equal(x.state.hidden, 0);
   } finally { x.engine.dispose(); }
 
-  const side = { id: 'side-1', running: true, origin: 'side' };
+  const side = { id: 'side-1', running: true, origin: 'side' as const };
   const list = new State<SessionList>({ ids: ['side-1'], byId: { 'side-1': side } });
   const engine = createNotifications({ list, binding() { throw new Error('不应绑定旁路会话'); }, open() { throw new Error('不应打开旁路会话'); } }, new State(new Map()), () => {});
   try { assert.equal(engine.getSnapshot().items.length, 0); assert.equal(engine.getSnapshot().activity.pose, 'idle'); }
@@ -153,11 +153,14 @@ test('旁路会话（origin: side）不产生通知、不绑定或操作；后�
 });
 
 test('回退子会话（origin: rewind）正常产生通知、绑定并支持打开与审批；未知来源仍被过滤', async () => {
+  // 宿主当前只有 subagent / side / rewind 三个来源，没有可用的「未知」真实值；
+  // 这里刻意构造一个宿主未来可能新增的来源，用来守住白名单的默认排除语义（改回黑名单会红）。
+  const futureOrigin = 'background-task' as unknown as SessionOrigin;
   const list = new State<SessionList>({
     ids: ['rewound', 'hidden-other'],
     byId: {
       rewound: { id: 'rewound', title: '回退会话', running: true, origin: 'rewind', updatedAt: 3000 },
-      'hidden-other': { id: 'hidden-other', title: '未知来源', running: true, origin: 'background-task', updatedAt: 4000 },
+      'hidden-other': { id: 'hidden-other', title: '未知来源', running: true, origin: futureOrigin, updatedAt: 4000 },
     },
   });
   const pending = new State<ReadonlyMap<string, Pending>>(new Map());
