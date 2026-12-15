@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import { randomUUID } from 'node:crypto';
 import { retryStartup, finishReport } from './e2e-runtime.mjs';
 import { startModelFixture } from './e2e-model-fixture.mjs';
+import { resolveChromiumLaunchOptions } from './browser-launch.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'));
@@ -138,7 +139,7 @@ try {
     { insert: [{ id: 'pet-e2e-diagnostics', name: pathToFileURL(diagnostics).href }] },
   ]));
   const url = await startHost(patch);
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch(resolveChromiumLaunchOptions());
   page = await browser.newPage({ locale, viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));

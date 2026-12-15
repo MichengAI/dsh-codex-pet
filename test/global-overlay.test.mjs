@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { resolveChromiumLaunchOptions } from '../scripts/browser-launch.mjs';
 
 test('宠物浮层仍挂在 body 下，但不再铺满窗口', async () => {
   const bundle = await build({
@@ -24,7 +25,7 @@ createRoot(document.getElementById('mount')).render(
     format: 'iife',
     define: { 'process.env.NODE_ENV': '"development"' },
   });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(resolveChromiumLaunchOptions());
   try {
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     await page.setContent(`<!doctype html>
@@ -123,7 +124,7 @@ createRoot(document.getElementById('mount')).render(
       },
     }],
   });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(resolveChromiumLaunchOptions());
   try {
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
     await page.setContent(`<!doctype html>

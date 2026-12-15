@@ -18,7 +18,8 @@ if (!smokeRoot)
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    const { resolveChromiumLaunchOptions } = await import("./browser-launch.mjs");
+    browser = await chromium.launch(resolveChromiumLaunchOptions());
     const page = await browser.newPage({
       viewport: { width: 800, height: 600 },
     });

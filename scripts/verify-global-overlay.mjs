@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build, transform } from 'esbuild';
 import { chromium } from 'playwright';
+import { resolveChromiumLaunchOptions } from './browser-launch.mjs';
 
 const uiRoot = new URL('../../dsh-codex-ui/src/client/', import.meta.url);
 const source = await readFile(new URL('CodexSettingsPage.tsx', uiRoot), 'utf8');
@@ -18,7 +19,7 @@ const bundle = await build({
     window.root.render(<React.StrictMode><GlobalOverlay><button id="pet" style={{position:'fixed',right:20,bottom:20,pointerEvents:'auto'}} onClick={()=>window.petClicks=(window.petClicks||0)+1}>Pet</button></GlobalOverlay></React.StrictMode>);`,
     resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, format: 'iife', define: { 'process.env.NODE_ENV': '"development"' },
 });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch(resolveChromiumLaunchOptions());
 try {
   const page = await browser.newPage();
   await page.setContent(`<style>${stylesSource.slice(stylesSource.indexOf('`') + 1, stylesSource.lastIndexOf('`'))}</style><div id="mount"></div><button id="background">背景</button><div id="settings" class="dcu-settings-page"><button id="back">返回</button></div>`);
