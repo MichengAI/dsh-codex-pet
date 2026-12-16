@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.8] - 2026-12-16
+
+- Verification baseline moved to DeepSeek Harness `0.3.0-rc.3`; every host from `0.2.2-rc.1` upward keeps working as before.
+- Support matrix and documentation updated: compatibility is now verified on `0.2.2-rc.1`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, and `0.3.0-rc.3`, with multi-language README compatibility notes updated to match.
+
 ## [1.1.7] - 2026-12-15
 
 - Verification baseline moved to DeepSeek Harness `0.3.0-rc.2`; every host from `0.2.2-rc.1` upward keeps working as before.
