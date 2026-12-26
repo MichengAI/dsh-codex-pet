@@ -4,7 +4,7 @@
 
 ## 本地验证
 
-开发依赖和锁文件固定 DSH `0.4.0-alpha.1`，Cordis 固定 `4.2.2-alpha.3`。使用 `npm ci` 复现，`npm run check` 同时检查插件与官方服务类型的兼容性。支持的宿主是 `0.2.2` 至 `0.4.x` 系列（`>=0.2.2-rc.1 <0.5.0-0`）。
+开发依赖和锁文件固定 DSH `0.4.0-alpha.2`，Cordis 固定 `4.2.2-alpha.4`。使用 `npm ci` 复现，`npm run check` 同时检查插件与官方服务类型的兼容性。支持的宿主是 `0.2.2` 至 `0.4.x` 系列（`>=0.2.2-rc.1 <0.5.0-0`）。
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

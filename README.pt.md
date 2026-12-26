@@ -20,7 +20,7 @@
 
 </div>
 
-> O DSH Codex Pet é um plugin de mascote mantido pela comunidade para o DeepSeek Harness (DSH), não sendo um produto oficial da OpenAI ou da DeepSeek AI. Suporta o DSH `0.2.2-rc.1`–`0.4.0-alpha.1` (`>=0.2.2-rc.1 <0.5.0-0`). Versões anteriores são rejeitadas pela verificação de versão; as configurações locais e os mascotes personalizados não são removidos por isso.
+> O DSH Codex Pet é um plugin de mascote mantido pela comunidade para o DeepSeek Harness (DSH), não sendo um produto oficial da OpenAI ou da DeepSeek AI. Suporta o DSH `0.2.2-rc.1`–`0.4.0-alpha.2` (`>=0.2.2-rc.1 <0.5.0-0`). Versões anteriores são rejeitadas pela verificação de versão; as configurações locais e os mascotes personalizados não são removidos por isso.
 
 ## Funcionalidades
 
@@ -76,7 +76,7 @@ Para um ambiente de trabalho desktop completo, recomendamos o [DSH Codex Desktop
 
 ## Instalação
 
-Versões suportadas do DeepSeek Harness: **`>=0.2.2-rc.1 <0.5.0-0`** (incluindo `0.2.2-rc.1`–`0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1` e versões compatíveis subsequentes; os hosts 0.3.x / 0.4.x exigem um Node mais recente (0.4.0-alpha.1 medido: `^24.22.3 || >=26.13.1`); siga o aviso de instalação do host). Certifique-se de que o comando `dsh` está disponível:
+Versões suportadas do DeepSeek Harness: **`>=0.2.2-rc.1 <0.5.0-0`** (incluindo `0.2.2-rc.1`–`0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.2` e versões compatíveis subsequentes; os hosts 0.3.x / 0.4.x exigem um Node mais recente (0.4.0-alpha.2 medido: `^24.22.3 || >=26.13.1`); siga o aviso de instalação do host). Certifique-se de que o comando `dsh` está disponível:
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

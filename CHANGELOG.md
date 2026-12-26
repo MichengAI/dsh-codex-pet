@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.11] - 2026-12-26
+
+- Verified compatibility with DeepSeek Harness `0.4.0-alpha.2`; the supported host range remains `>=0.2.2-rc.1 <0.5.0-0`, and `0.2.2-rc.1` through `0.4.0-alpha.1` keep working as before.
+- Support matrix and documentation updated: compatibility is now verified on `0.2.2-rc.1`, `0.2.2-rc.5`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, and `0.4.0-alpha.2`, with multi-language README compatibility notes updated to match.
+
 ## [1.1.10] - 2026-12-24
 
 - Added compatibility with DeepSeek Harness `0.4.0-alpha.1` and React 19 hosts; the supported host range is now `>=0.2.2-rc.1 <0.5.0-0`, while `0.2.2-rc.1` through `0.3.0-rc.5` keep working as before.
